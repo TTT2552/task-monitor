@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+
+{% block title %}仪表盘 - 任务监督系统{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- 左侧：我的任务 -->
+    <div class="dashboard-main">
+        <div class="section-header">
+            <h2 class="section-title">
+                <span class="title-icon">📋</span>
+                今日任务
+            </h2>
+            <span class="date-badge">{{ now.strftime('%Y年%m月%d日') if now else '今天' }}</span>
+        </div>
+
+        <!-- 添加任务表单 -->
+        <div class="add-task-card">
+            <form id="add-task-form" class="add-task-form">
+                <input type="text" id="task-title" placeholder="添加新任务..." required class="task-input">
+                <textarea id="task-desc" placeholder="任务描述（可选）" class="task-textarea"></textarea>
+                <button type="submit" class="btn btn-primary">添加任务</button>
+            </form>
+        </div>
+
+        <!-- 任务列表 -->
+        <div id="task-list" class="task-list">
+            {% for task in my_tasks %}
+            <div class="task-card {% if task.is_completed %}completed{% endif %}" data-task-id="{{ task.id }}">
+                <div class="task-header">
+                    <div class="task-checkbox-wrapper">
+                        <input type="checkbox" class="task-checkbox" 
+                               {% if task.is_completed %}checked{% endif %}
+                               data-task-id="{{ task.id }}">
+                        <span class="task-title">{{ task.title }}</span>
+                    </div>
+                    <div class="task-actions">
+                        <button class="btn-icon upload-proof-btn" data-task-id="{{ task.id }}" title="上传凭证">
+                            📸
+                        </button>
+                    </div>
+                </div>
+                {% if task.description %}
+                <p class="task-description">{{ task.description }}</p>
+                {% endif %}
+                
+                <!-- 凭证展示 -->
+                {% if task.proofs %}
+                <div class="proofs-gallery">
+                    {% for proof in task.proofs %}
+                    <div class="proof-item">
+                        <img src="{{ url_for('static', filename=proof.image_path) }}" 
+                             alt="完成凭证" class="proof-image">
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                
+                <!-- 评论区域 -->
+                <div class="task-comments">
+                    <div class="comments-list" id="comments-{{ task.id }}">
+                        <!-- 评论将通过JS加载 -->
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">📝</div>
+                <p>还没有任务，添加一个开始吧！</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- 右侧：监督面板 -->
+    <div class="dashboard-sidebar">
+        <!-- 我监督的人 -->
+        <div class="sidebar-section">
+            <div class="section-header">
+                <h3 class="section-title">
+                    <span class="title-icon">👀</span>
+                    我监督的人
+                </h3>
+                <button class="btn btn-small btn-secondary" id="add-supervision-btn">+ 添加</button>
+            </div>
+            
+            <div id="supervision-list" class="supervision-list">
+                {% for sup in my_supervisors %}
+                <div class="supervision-item">
+                    <span class="user-avatar">{{ sup.supervisor.username[0] }}</span>
+                    <span class="username">{{ sup.supervisor.username }}</span>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- 被监督者的任务 -->
+            <div id="supervised-tasks" class="supervised-tasks">
+                {% for task in supervised_tasks %}
+                <div class="task-card small {% if task.is_completed %}completed{% endif %}" data-task-id="{{ task.id }}">
+                    <div class="task-owner">
+                        <span class="user-avatar small">{{ task.owner_name[0] }}</span>
+                        <span class="owner-name">{{ task.owner_name }}</span>
+                    </div>
+                    <div class="task-content">
+                        <span class="task-title">{{ task.title }}</span>
+                        <span class="task-status {% if task.is_completed %}done{% else %}pending{% endif %}">
+                            {% if task.is_completed %}已完成{% else %}进行中{% endif %}
+                        </span>
+                    </div>
+                    
+                    <!-- 显示完成凭证 -->
+                    {% if task.proofs %}
+                    <div class="proofs-gallery supervised">
+                        {% for proof in task.proofs %}
+                        <div class="proof-item">
+                            <img src="{{ url_for('static', filename=proof.image_path) }}" 
+                                 alt="完成凭证" class="proof-image" onclick="viewProofImage(this.src)">
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    {% if task.is_completed %}
+                    <div class="supervisor-actions">
+                        <button class="btn btn-small btn-secondary view-proof-btn" data-task-id="{{ task.id }}">
+                            📸 查看凭证
+                        </button>
+                        <button class="btn btn-small btn-secondary comment-btn" data-task-id="{{ task.id }}">
+                            💬 评论
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- 监督我的人 -->
+        <div class="sidebar-section">
+            <div class="section-header">
+                <h3 class="section-title">
+                    <span class="title-icon">👥</span>
+                    监督我的人
+                </h3>
+            </div>
+            <div id="supervisors-list" class="supervisors-list">
+                {% for sup in my_supervisors %}
+                <div class="supervisor-item">
+                    <span class="user-avatar">{{ sup.supervisor.username[0] }}</span>
+                    <span class="username">{{ sup.supervisor.username }}</span>
+                </div>
+                {% else %}
+                <p class="empty-text">还没有人监督你</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 上传凭证模态框 -->
+<div id="upload-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>上传完成凭证</h3>
+            <button class="modal-close">&times;</button>
+        </div>
+        <form id="upload-form" enctype="multipart/form-data">
+            <input type="hidden" id="upload-task-id" name="task_id">
+            <div class="form-group">
+                <label for="proof-image">选择图片</label>
+                <input type="file" id="proof-image" name="proof_image" 
+                       accept="image/*" required class="file-input">
+                <div class="file-preview" id="file-preview"></div>
+            </div>
+            <div class="form-group">
+                <label for="proof-desc">描述（可选）</label>
+                <textarea id="proof-desc" name="description" 
+                          placeholder="描述一下完成情况..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">上传</button>
+        </form>
+    </div>
+</div>
+
+<!-- 添加监督模态框 -->
+<div id="supervision-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>添加监督对象</h3>
+            <button class="modal-close">&times;</button>
+        </div>
+        <form id="supervision-form">
+            <div class="form-group">
+                <label for="supervision-username">用户名</label>
+                <input type="text" id="supervision-username" 
+                       placeholder="输入要监督的用户名" required>
+                <div id="user-search-results" class="search-results"></div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">添加</button>
+        </form>
+    </div>
+</div>
+
+<!-- 查看凭证大图模态框 -->
+<div id="proof-view-modal" class="modal proof-modal">
+    <div class="modal-content proof-content">
+        <div class="modal-header">
+            <h3>完成凭证</h3>
+            <button class="modal-close">&times;</button>
+        </div>
+        <div class="proof-image-container">
+            <img id="proof-view-image" src="" alt="完成凭证">
+        </div>
+    </div>
+</div>
+
+<!-- 评论模态框 -->
+<div id="comment-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>添加评论</h3>
+            <button class="modal-close">&times;</button>
+        </div>
+        <form id="comment-form">
+            <input type="hidden" id="comment-task-id" name="task_id">
+            <div class="form-group">
+                <label for="comment-content">评论内容</label>
+                <textarea id="comment-content" name="content" 
+                          placeholder="写下你的评论..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">发表评论</button>
+        </form>
+        <div id="existing-comments" class="existing-comments"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

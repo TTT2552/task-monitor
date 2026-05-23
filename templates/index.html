@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="hero-content">
+        <h1 class="hero-title">一起完成任务<br>互相监督进步</h1>
+        <p class="hero-subtitle">
+            创建每日任务，上传完成凭证，邀请好友互相监督<br>
+            让每一天都充满成就感
+        </p>
+        <div class="hero-buttons">
+            <a href="{{ url_for('register') }}" class="btn btn-large btn-primary">立即开始</a>
+            <a href="{{ url_for('login') }}" class="btn btn-large btn-secondary">已有账号</a>
+        </div>
+    </div>
+    <div class="hero-visual">
+        <div class="demo-card">
+            <div class="demo-header">
+                <span class="demo-date">今日任务</span>
+                <span class="demo-progress">3/5 完成</span>
+            </div>
+            <div class="demo-tasks">
+                <div class="demo-task completed">
+                    <span class="task-check">✓</span>
+                    <span class="task-text">晨跑5公里</span>
+                </div>
+                <div class="demo-task completed">
+                    <span class="task-check">✓</span>
+                    <span class="task-text">阅读30分钟</span>
+                </div>
+                <div class="demo-task">
+                    <span class="task-check">○</span>
+                    <span class="task-text">学习新技能</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="features-section">
+    <h2 class="section-title">核心功能</h2>
+    <div class="features-grid">
+        <div class="feature-card">
+            <div class="feature-icon">📝</div>
+            <h3>每日任务</h3>
+            <p>轻松创建和管理每日待办事项，设定明确目标</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">📸</div>
+            <h3>完成凭证</h3>
+            <p>上传照片作为任务完成的证明，记录每一个成就</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">👥</div>
+            <h3>互相监督</h3>
+            <p>邀请好友互相监督，共同进步，不再孤单</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">💬</div>
+            <h3>评论互动</h3>
+            <p>监督者可以评论和点赞，增加完成动力</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
